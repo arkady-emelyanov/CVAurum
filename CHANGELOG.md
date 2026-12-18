@@ -14,7 +14,6 @@ Changes made in this fork of [CVAurum](https://github.com/akhil-dara/cvaurum). I
 - **My changes:** switch the whole layer off for a moment to see the base underneath. This is a view only and does not affect exports.
 - **Compare all:** every entry against every CV, with a word-by-word diff and a filter for entries that differ.
 - **Edit as text:** a popup with one block as plain Markdown, where paragraphs are the role summary and `-` lines are achievements. Skills open together, one line for each group. **Copy for chatbot** adds instructions and the saved job description, and a pasted reply is read back into the fields. Titles, companies and dates are not part of the text.
-- **Extra line under the summary** (for example "Green card holder"), aligned left, center or right. It is included in the PDF, Word, plain text and JSON exports.
 - Rename a CV directly in the resume list, in Compare all or in the Layers panel.
 
 ### Changed

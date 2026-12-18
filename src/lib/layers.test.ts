@@ -305,6 +305,17 @@ describe('stored layers', () => {
     expect((await loadLayered(doc.id))!.base!.id).toBe(base.id)
   })
 
+  it('forgets a personal detail this version has no field for', async () => {
+    const base = baseDoc()
+    const doc = tuned(base)
+    Object.assign(doc.layer!.basics!.set, { gone: 'x' })
+    await saveDoc(base)
+    await saveDoc(doc)
+    const read = (await loadLayered(doc.id))!.doc
+    expect(tunedFields(read.layer, BASICS, '').fields).toEqual(['label'])
+    expect(read.content.basics).not.toHaveProperty('gone')
+  })
+
   it('stores the ids a base is missing', async () => {
     const base = baseDoc()
     delete base.content.work[0].id

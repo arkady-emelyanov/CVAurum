@@ -63,7 +63,6 @@ const FIELD_LABELS: Record<string, LabelText> = {
   location: 'Location',
   profiles: 'Profiles & links',
   summary: 'Summary',
-  summaryNote: 'Extra line',
   logo: 'Logo',
   logoExtras: 'Logos',
   badge: 'Entry badge',

@@ -155,7 +155,7 @@ export function extractResumeText(input: ResumeDocument): string {
   const c = doc.content
   const parts: string[] = []
   const b = c.basics
-  parts.push(b.name, b.label, htmlToText(b.summary), htmlToText(b.summaryNote))
+  parts.push(b.name, b.label, htmlToText(b.summary))
   c.work.forEach((w) => parts.push(w.position, w.name, htmlToText(w.summary), ...w.highlights.map(htmlToText)))
   c.projects.forEach((p) => parts.push(p.name, p.description, ...p.highlights.map(htmlToText), ...(p.keywords ?? [])))
   c.education.forEach((e) => parts.push(e.area, e.studyType, e.institution, ...(e.courses ?? [])))

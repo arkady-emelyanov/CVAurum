@@ -361,7 +361,7 @@ export function metaColumnOn(metadata: Metadata, content: ResumeContent): 'none'
 export function sectionHasContent(key: string, content: ResumeContent): boolean {
   switch (key) {
     case 'summary':
-      return has(content.basics.summary) || has(content.basics.summaryNote)
+      return has(content.basics.summary)
     case 'work':
       return content.work.some((w) => txt(w.position) || txt(w.name) || has(w.summary) || anyTxt(w.highlights))
     case 'education':

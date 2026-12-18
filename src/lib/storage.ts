@@ -8,6 +8,7 @@ import { createStore, get, set, del, keys } from 'idb-keyval'
 import { isLocale, type Locale } from '@/i18n/core'
 import { ResumeDocumentSchema, type ResumeDocument } from '@/types/document'
 import { composeDoc, settleIds } from '@/lib/layers'
+import { BasicsSchema } from '@/types/resume'
 import type { JobApplication } from '@/types/tracker'
 
 const store = createStore('cvaurum-db', 'kv')
@@ -346,8 +347,20 @@ export function parseStoredDoc(doc: ResumeDocument): ResumeDocument | null {
   return null
 }
 
+/** A tuned CV's layer can name a personal detail this version has no field
+ *  for (one that was since removed). The schema drops such a value from the
+ *  content; left in the layer, it would mark the header as tuned with nothing
+ *  there to show. */
+function dropUnknownDetails(doc: ResumeDocument): void {
+  for (const patch of [doc.layer?.basics, doc.layer?.basicsOff]) {
+    if (!patch) continue
+    for (const k of Object.keys(patch.set)) if (!(k in BasicsSchema.shape)) delete patch.set[k]
+  }
+}
+
 function finish(doc: ResumeDocument): ResumeDocument {
   // Profiles saved with their address in the username field link again.
   withProfileAddresses(doc.content)
+  dropUnknownDetails(doc)
   return scrubRetiredAvatar(doc)
 }

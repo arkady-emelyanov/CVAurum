@@ -1651,19 +1651,6 @@
 .rm-item-summary {
   margin-bottom: 0.22em;
 }
-/* The line under the summary: a fact of its own, so a little air above it and
-   a side of its own. The sides are logical, so a right-to-left page needs no
-   mirror, and they outrank the prose alignment the paragraph above follows. */
-.rm-summary-note {
-  margin-top: 0.35em;
-  margin-bottom: 0;
-}
-.rm-root .rm-section .rm-summary-note.note-center :is(.rm-rich, .rm-rich p) {
-  text-align: center;
-}
-.rm-root .rm-section .rm-summary-note.note-end :is(.rm-rich, .rm-rich p) {
-  text-align: end;
-}
 /* Project / item link line — a visible, clickable URL (shows in print & PDF). */
 .rm-item-link {
   font-size: calc(var(--rm-fs) * 0.92);

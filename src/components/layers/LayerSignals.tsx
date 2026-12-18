@@ -49,7 +49,7 @@ function signalsOf(
   const out: Signal[] = []
   const basics = tunedFields(doc.layer, BASICS, '').fields
   const live = patchedFields(doc.layer?.basics)
-  const summary: string[] = basics.filter((f) => f === 'summary' || f === 'summaryNote')
+  const summary: string[] = basics.filter((f) => f === 'summary')
   const header = basics.filter((f) => !summary.includes(f))
   if (header.length) {
     const beside = header.length === 1 && header[0] === 'label' ? 'header .rm-headline' : 'header'

@@ -479,8 +479,6 @@ export const enLabel = {
   'lbl.download': 'Download',
   'lbl.insert': 'Insert',
   'lbl.reset': 'Reset',
-  'lbl.extraLine': 'Extra line',
-  'lbl.extraLineHint': 'Extra line, e.g. Green card holder (optional)',
   'lbl.shape': 'Shape',
   'lbl.saving': 'Saving…',
   'lbl.passphrase': 'Passphrase',

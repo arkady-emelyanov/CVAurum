@@ -385,9 +385,6 @@ export const LayoutSchema = z.object({
         /** Where the section's heading sits across its column; unset keeps
          *  the template's own (three templates centre theirs). */
         headingAlign: z.enum(['left', 'center']).optional(),
-        /** Where the line under the summary sits (summary section only);
-         *  unset is the start of the line. */
-        noteAlign: z.enum(['center', 'end']).optional(),
         /** Which field leads an entry: the title (position, degree) or the
          *  organisation (company, institution; a custom entry's subtitle).
          *  Unset leads with the title, as the page always did. */

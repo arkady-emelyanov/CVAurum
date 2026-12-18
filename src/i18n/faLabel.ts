@@ -474,8 +474,6 @@ export const faLabel: Record<LabelKey, string> = {
   'lbl.preparing': 'در حال آماده‌سازی…',
   'lbl.download': 'دانلود',
   'lbl.insert': 'درج',
-  'lbl.extraLine': 'خط اضافه',
-  'lbl.extraLineHint': 'خط اضافه، مثلاً دارای گرین کارت (اختیاری)',
   'lbl.reset': 'بازنشانی',
   'lbl.shape': 'شکل',
   'lbl.saving': 'در حال ذخیره…',

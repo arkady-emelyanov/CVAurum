@@ -8,7 +8,6 @@ import type { NamedLink } from '@/types/resume'
 import { cn, currentYearMonth, dateProgress, uid } from '@/lib/utils'
 import { newItem, removeItem, duplicateItem, entryBadgeOn, metaColumnOn, ADD_LABEL } from '@/lib/sections'
 import { railLabel } from '@/lib/rail'
-import { noteAligns } from '@/lib/summaryNote'
 import { useT } from '@/i18n'
 import '@/i18n/enApp'
 import { hasBlockText } from '@/lib/blockText'
@@ -227,48 +226,18 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
 }
 
 function SummaryEditor({ doc }: { doc: ResumeDocument }) {
-  const L = useLabel()
   const update = useResumeStore((s) => s.updateContent)
-  const updateMetadata = useResumeStore((s) => s.updateMetadata)
-  const settings = doc.metadata.layout.sectionSettings.summary
   return (
-    <div className="space-y-3">
-      <RichTextEditor
-        value={doc.content.basics.summary ?? ''}
-        onChange={(v) =>
-          update((c) => {
-            c.basics.summary = v
-          })
-        }
-        placeholder="2–3 punchy lines: who you are, your strongest skills, and the impact you bring…"
-        minHeight={110}
-      />
-      <Labeled label="Extra line">
-        <div className="space-y-2">
-          <RichTextEditor
-            value={doc.content.basics.summaryNote ?? ''}
-            onChange={(v) =>
-              update((c) => {
-                c.basics.summaryNote = v
-              })
-            }
-            placeholder={L('Extra line, e.g. Green card holder (optional)')}
-            withLists={false}
-            minHeight={36}
-          />
-          <Segmented
-            value={settings?.noteAlign ?? ''}
-            options={noteAligns(!!doc.metadata.layout.rtl)}
-            onChange={(v) =>
-              updateMetadata((m) => {
-                const { noteAlign: _old, ...rest } = m.layout.sectionSettings.summary ?? {}
-                m.layout.sectionSettings.summary = v ? { ...rest, noteAlign: v } : rest
-              })
-            }
-          />
-        </div>
-      </Labeled>
-    </div>
+    <RichTextEditor
+      value={doc.content.basics.summary ?? ''}
+      onChange={(v) =>
+        update((c) => {
+          c.basics.summary = v
+        })
+      }
+      placeholder="2–3 punchy lines: who you are, your strongest skills, and the impact you bring…"
+      minHeight={110}
+    />
   )
 }
 
