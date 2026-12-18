@@ -112,6 +112,8 @@ export type SecOpts = {
   meterStyle?: string
   showKeywords?: boolean
   headingStyle?: string
+  /** where the line under the summary sits */
+  noteAlign?: string
   skillsStyle?: string
   /** How an entry's own keyword tags look (projects). */
   tagStyle?: string
@@ -1549,22 +1551,26 @@ function EditableChips({
 /* --------------------------------------------------------------- renderers */
 
 function Summary({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: SecOpts }) {
-  const gutter = metaColumnOf(opts) === 'gutter'
-  const text = (
+  const note = doc.content.basics.summaryNote ?? ''
+  const withNote = !!edit || has(note)
+  // The paragraph needs an entry around it beside a gutter, and with a line
+  // under it: a click into the one then brings up the other, left empty.
+  const wrapped = metaColumnOf(opts) === 'gutter' || withNote
+  const text = !edit && !has(doc.content.basics.summary) ? null : (
     <Ed
       edit={edit}
       value={doc.content.basics.summary ?? ''}
       rich
       multiline
       as="div"
-      className={gutter ? 'rm-summary-text' : 'rm-item'}
+      className={wrapped ? 'rm-summary-text' : 'rm-item'}
       apply={(c, v) => {
         c.basics.summary = v
       }}
       placeholder="2–3 lines: who you are, your specialty, one standout win — e.g. “Data analyst, 4 yrs — built dashboards that cut reporting time 60%.”"
     />
   )
-  if (!gutter) return text
+  if (!wrapped) return text
   // The opening paragraph has no date, so the gutter stays EMPTY beside it.
   // It used to be handed the author's initials, which printed a lettered
   // block against the first paragraph that said nothing a reader could use
@@ -1572,7 +1578,26 @@ function Summary({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts
   // still starts on the text column's own left edge: the gutter rules put
   // every child that is not the meta cell in the second column, and with no
   // cell at all the first column is simply blank.
-  return <div className="rm-item">{text}</div>
+  return (
+    <div className="rm-item">
+      {text}
+      {withNote && (
+        <div className={`rm-item-summary rm-summary-note${opts?.noteAlign ? ` note-${opts.noteAlign}` : ''}`}>
+          <Ed
+            edit={edit}
+            value={note}
+            rich
+            as="div"
+            apply={(c, v) => {
+              c.basics.summaryNote = v
+            }}
+            placeholder="Extra line, e.g. Green card holder (optional)"
+            optional
+          />
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Work({ doc, edit, opts }: { doc: ResumeDocument; edit?: EditFn; opts?: SecOpts }) {

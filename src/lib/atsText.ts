@@ -113,8 +113,7 @@ function sectionText(key: string, doc: ResumeDocument, compact = false): string[
 
   switch (key) {
     case 'summary': {
-      const t = htmlToText(c.basics.summary)
-      if (t) push([t])
+      push([htmlToText(c.basics.summary), htmlToText(c.basics.summaryNote)].filter(Boolean))
       break
     }
     case 'work':

@@ -957,6 +957,14 @@ describe('the Word export justifies the prose the page justifies', () => {
     globalThis.document = originalDocument
   })
 
+  it('writes the line under the summary, on its own side', async () => {
+    const doc = proseDoc({})
+    doc.content.basics.summaryNote = 'Green card holder'
+    expect(paraOf((await unpack(doc)).body, 'Green card holder')).not.toContain('<w:jc ')
+    doc.metadata.layout.sectionSettings.summary = { noteAlign: 'center' }
+    expect(jc(paraOf((await unpack(doc)).body, 'Green card holder'))).toBe('center')
+  })
+
   it('justifies the summary, an entry summary, a project description and the bullets', async () => {
     const { body } = await unpack(proseDoc({ typography: { align: 'justify' } }))
     expect(jc(paraOf(body, 'A summary of the work.'))).toBe('both')

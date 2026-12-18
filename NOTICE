@@ -2,6 +2,14 @@ CVAurum
 Copyright (c) 2026 Akhil Dara
 https://github.com/akhil-dara/CVAurum
 
+Modified version
+----------------
+
+This is a modified version of CVAurum, changed from December 2026 onwards. It
+adds layered CVs: a base CV with others tuned from it (src/lib/layers.ts), and
+the changes listed in CHANGELOG.md. It is distributed under the same licence,
+AGPL-3.0-only, and is not the original author's release.
+
 Licensing
 ---------
 

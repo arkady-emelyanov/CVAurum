@@ -17,6 +17,7 @@ import {
   VolunteerSchema,
   WorkSchema,
 } from './resume'
+import { ContentLayerSchema } from './layer'
 import { MetadataSchema, type Metadata } from './metadata'
 
 /** Resume content following JSON Resume v1. */
@@ -63,6 +64,18 @@ export const ResumeDocumentSchema = z.object({
    * outside `content`/`metadata` so no export can ever carry it.
    */
   seeded: z.record(z.string()).optional(),
+  /**
+   * The base story this CV is tuned from (src/lib/layers.ts). Absent on a
+   * document that stands alone, which is also what a base is. `content` is
+   * always the composed text; `layer` is what this CV says of its own.
+   */
+  baseId: z.string().optional(),
+  layer: ContentLayerSchema.optional(),
+  /** The colour this CV is told apart by in the app; it never prints. */
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
 })
 
 export type ResumeDocument = z.infer<typeof ResumeDocumentSchema>

@@ -8,6 +8,15 @@ import type { NamedLink } from '@/types/resume'
 import { cn, currentYearMonth, dateProgress, uid } from '@/lib/utils'
 import { newItem, removeItem, duplicateItem, entryBadgeOn, metaColumnOn, ADD_LABEL } from '@/lib/sections'
 import { railLabel } from '@/lib/rail'
+import { noteAligns } from '@/lib/summaryNote'
+import { useT } from '@/i18n'
+import '@/i18n/enApp'
+import { hasBlockText } from '@/lib/blockText'
+import { MarkdownMark } from '@/components/ui/MarkdownMark'
+import { openTextPopup } from './TextPopup'
+import { blockState, setTuned } from '@/lib/layers'
+import { itemSubtitle, itemTitle } from '@/components/layers/blockNames'
+import { LeftOut, StatePill, TunedSwitch } from '@/components/layers/parts'
 import { SortableList } from './SortableList'
 import { TextField, TextAreaField, DateField, TagInput, RatingField, Row, Labeled } from './fields/Inputs'
 import { LogoPicker, LogosPicker } from './fields/LogoPicker'
@@ -49,52 +58,6 @@ const eduLevel = (level?: string): (typeof EDU_LEVELS)[EduLevel] =>
 
 const EDU_LEVEL_OPTIONS = (Object.keys(EDU_LEVELS) as EduLevel[]).map((value) => ({ value, label: EDU_LEVELS[value].label }))
 
-function itemTitle(sectionKey: string, it: AnyItem, L: (text: Label) => string): string {
-  switch (sectionKey) {
-    case 'work':
-      return it.position || it.name || L('New experience')
-    case 'education':
-      return [it.studyType, it.area].filter(Boolean).join(' ') || it.institution || L('New education')
-    case 'projects':
-      return it.name || L('New project')
-    case 'skills':
-      return it.name || L('New skill group')
-    case 'languages':
-      return it.language || L('New language')
-    case 'certificates':
-      return it.name || L('New certificate')
-    case 'awards':
-      return it.title || L('New award')
-    case 'publications':
-      return it.name || L('New publication')
-    case 'volunteer':
-      return it.position || it.organization || L('New role')
-    case 'interests':
-      return it.name || L('New interest')
-    case 'references':
-      return it.name || L('New reference')
-    default:
-      return it.name || L('New entry')
-  }
-}
-
-function itemSubtitle(sectionKey: string, it: AnyItem): string {
-  switch (sectionKey) {
-    case 'work':
-      return it.name
-    case 'education':
-      return it.institution
-    case 'volunteer':
-      return it.organization
-    case 'certificates':
-      return it.issuer
-    case 'awards':
-      return it.awarder
-    default:
-      return ''
-  }
-}
-
 /** Returns the live items array for a section key (standard or custom). */
 function getItems(content: ResumeContent, sectionKey: string): AnyItem[] {
   if (sectionKey.startsWith('custom-')) {
@@ -106,7 +69,10 @@ function getItems(content: ResumeContent, sectionKey: string): AnyItem[] {
 
 export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; sectionKey: string }) {
   const L = useLabel()
+  const t = useT()
   const update = useResumeStore((s) => s.updateContent)
+  const base = useResumeStore((s) => s.base)
+  const updateLayer = useResumeStore((s) => s.updateLayer)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   if (sectionKey === 'summary') return <SummaryEditor doc={doc} />
@@ -145,6 +111,11 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
 
   return (
     <div className="space-y-2">
+      {sectionKey === 'skills' && (
+        <button type="button" className="btn-outline btn-sm w-full" onClick={() => openTextPopup('skills', '')}>
+          <MarkdownMark className="h-3 w-5" /> {t('text.openSkills')}
+        </button>
+      )}
       {items.length > 0 && (
         <SortableList
           ids={ids}
@@ -154,6 +125,7 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
             const it = items.find((x) => x.id === id)
             if (!it) return null
             const open = expanded.has(id)
+            const { state, fields } = blockState(base ? doc.layer : undefined, sectionKey, id)
             return (
               <div className="rounded-lg border border-border bg-surface-muted/40">
                 <div className="flex items-center gap-1 px-1.5 py-1.5">
@@ -191,7 +163,27 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
                         </span>
                       )}
                     </span>
+                    {state === 'own' && <StatePill state="own" color={doc.color} />}
                   </button>
+                  {(state === 'edited' || state === 'off') && (
+                    <TunedSwitch
+                      on={state === 'edited'}
+                      color={doc.color}
+                      name={itemTitle(sectionKey, it, L)}
+                      onChange={(on) => updateLayer((l) => setTuned(l, sectionKey, id, fields, on))}
+                    />
+                  )}
+                  {sectionKey !== 'skills' && hasBlockText(sectionKey) && (
+                    <button
+                      type="button"
+                      className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground/60 hover:bg-muted hover:text-foreground coarse:h-10 coarse:w-10"
+                      onClick={() => openTextPopup(sectionKey, id)}
+                      aria-label={t('text.open')}
+                      title={t('text.open')}
+                    >
+                      <MarkdownMark className="h-3 w-5" />
+                    </button>
+                  )}
                   {/* Panel twin of the canvas cluster's Duplicate. */}
                   <button
                     type="button"
@@ -226,6 +218,7 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
           }}
         />
       )}
+      {base && <LeftOut base={base} layer={doc.layer} sectionKey={sectionKey} />}
       <button type="button" className="btn-outline btn-sm w-full" onClick={add}>
         <Plus className="h-4 w-4" /> {fill(L('Add {label}'), { label: L(ADD_LABEL[sectionKey] ?? 'item') })}
       </button>
@@ -234,18 +227,48 @@ export function SectionItemsEditor({ doc, sectionKey }: { doc: ResumeDocument; s
 }
 
 function SummaryEditor({ doc }: { doc: ResumeDocument }) {
+  const L = useLabel()
   const update = useResumeStore((s) => s.updateContent)
+  const updateMetadata = useResumeStore((s) => s.updateMetadata)
+  const settings = doc.metadata.layout.sectionSettings.summary
   return (
-    <RichTextEditor
-      value={doc.content.basics.summary ?? ''}
-      onChange={(v) =>
-        update((c) => {
-          c.basics.summary = v
-        })
-      }
-      placeholder="2–3 punchy lines: who you are, your strongest skills, and the impact you bring…"
-      minHeight={110}
-    />
+    <div className="space-y-3">
+      <RichTextEditor
+        value={doc.content.basics.summary ?? ''}
+        onChange={(v) =>
+          update((c) => {
+            c.basics.summary = v
+          })
+        }
+        placeholder="2–3 punchy lines: who you are, your strongest skills, and the impact you bring…"
+        minHeight={110}
+      />
+      <Labeled label="Extra line">
+        <div className="space-y-2">
+          <RichTextEditor
+            value={doc.content.basics.summaryNote ?? ''}
+            onChange={(v) =>
+              update((c) => {
+                c.basics.summaryNote = v
+              })
+            }
+            placeholder={L('Extra line, e.g. Green card holder (optional)')}
+            withLists={false}
+            minHeight={36}
+          />
+          <Segmented
+            value={settings?.noteAlign ?? ''}
+            options={noteAligns(!!doc.metadata.layout.rtl)}
+            onChange={(v) =>
+              updateMetadata((m) => {
+                const { noteAlign: _old, ...rest } = m.layout.sectionSettings.summary ?? {}
+                m.layout.sectionSettings.summary = v ? { ...rest, noteAlign: v } : rest
+              })
+            }
+          />
+        </div>
+      </Labeled>
+    </div>
   )
 }
 

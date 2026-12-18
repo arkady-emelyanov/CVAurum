@@ -22,6 +22,7 @@ import type { ResumeDocument } from '@/types/document'
 import type { Metadata } from '@/types/metadata'
 import { sectionLabel, moveSection, moveSectionTo, panelColumns, adoptShownSections } from '@/lib/sections'
 import { hasPagePin, togglePagePin } from '@/lib/pageBreakPins'
+import { noteAligns } from '@/lib/summaryNote'
 import { HAS_DATES, HAS_TIMELINE, HAS_ENTRY_ORG, HAS_KEYWORDS, HAS_LINK, HAS_LOCATION, STYLE_FIELDS, headingAlignLocked, keepEntriesOn, paintStyle, sectionBase } from './sectionClasses'
 import { SECTION_NUMBER_STYLES } from './sectionNumeral'
 import { ICON_KINDS, sectionIconKind, suggestedIcons } from './sectionIconChoice'
@@ -629,6 +630,7 @@ export function SectionGear({
     field:
       | 'headingStyle'
       | 'headingAlign'
+      | 'noteAlign'
       | 'skillsStyle'
       | 'tagStyle'
       | 'linkStyle'
@@ -1078,6 +1080,21 @@ export function SectionGear({
                       </div>
                     </Group>
                   </>
+                )}
+
+                {base === 'summary' && (
+                  <Group label="Extra line">
+                    <div className="grid grid-cols-3 gap-1">
+                      {noteAligns(!!doc.metadata.layout.rtl).map((a) => (
+                        <ChipBtn
+                          key={a.label}
+                          label={a.label}
+                          on={(opts.noteAlign ?? '') === a.value}
+                          onClick={() => setStyle('noteAlign', a.value || undefined)}
+                        />
+                      ))}
+                    </div>
+                  </Group>
                 )}
 
                 {/* Page pin — force this section to start a new page (spec 1).

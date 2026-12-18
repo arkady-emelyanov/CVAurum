@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, ShieldCheck, AlertTriangle, Lock } from 'lucide-react'
 import { decodeShare, isEncryptedPayload } from '@/lib/share'
+import { detached } from '@/lib/layers'
 import { ResumeDocumentSchema } from '@/types/document'
 import { sanitizeImportedImage } from '@/lib/io'
 import { saveDoc } from '@/lib/storage'
@@ -39,7 +40,8 @@ export function ShareReceive() {
     const raw = await decodeShare(payload, passphrase)
     const parsed = ResumeDocumentSchema.safeParse(raw)
     if (!parsed.success) throw new Error(SHARE_INVALID)
-    const doc = parsed.data
+    // A link carries one CV's words, not the story behind it.
+    const doc = detached(parsed.data)
     doc.id = uid()
     doc.title = doc.title ? `${doc.title} (shared)` : 'Shared resume'
     doc.createdAt = Date.now()

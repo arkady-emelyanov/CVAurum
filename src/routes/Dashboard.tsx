@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { BookOpen, FileText, Plus, FileUp, Copy, Trash2, MoreVertical, KanbanSquare, DatabaseBackup, RotateCcw, ChevronDown } from 'lucide-react'
+import { BookOpen, FileText, Layers, PencilLine, Plus, Table2, FileUp, Copy, Trash2, MoreVertical, KanbanSquare, DatabaseBackup, RotateCcw, ChevronDown } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import {
   saveDoc,
@@ -17,7 +17,7 @@ import {
   type TrashedDoc,
 } from '@/lib/storage'
 import { exportFullBackup, exportRawStored, importFullBackup } from '@/lib/backup'
-import { uid, timeAgo } from '@/lib/utils'
+import { cn, uid, timeAgo } from '@/lib/utils'
 import type { ResumeDocument } from '@/types/document'
 import { PreviewThumb } from '@/components/preview/PreviewThumb'
 import { Logo } from '@/components/ui/Logo'
@@ -25,6 +25,11 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { HeaderLanguageChip } from '@/components/ui/LanguageToggle'
 import { useT, useLocale, t as tt } from '@/i18n'
 import { useResumeActions, NewResumeModal, SamplePicker } from '@/components/dashboard/newResume'
+import { groupFamilies, type Family } from '@/lib/layers'
+import { renameStored } from '@/store/layerActions'
+import { NewTuneDialog } from '@/components/layers/NewTuneDialog'
+import { LayerStrip } from '@/components/layers/LayerStrip'
+import { Dot, NameField } from '@/components/layers/parts'
 import { InstallButton } from '@/components/ui/InstallButton'
 import { useTitle } from '@/lib/useTitle'
 import { useLazyMount } from '@/components/preview/lazyMount'
@@ -221,6 +226,8 @@ export function Dashboard() {
   const [backupMenu, setBackupMenu] = useState(false)
   const [chooser, setChooser] = useState(false)
   const [sampleOpen, setSampleOpen] = useState(false)
+  const { families, single } = useMemo(() => groupFamilies(library), [library])
+  const [tuning, setTuning] = useState<Family | null>(null)
 
   useEffect(() => {
     refreshLibrary()
@@ -424,16 +431,56 @@ export function Dashboard() {
             onImport={() => fileRef.current?.click()}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            <NewCard onClick={() => setChooser(true)} />
-            {library.map((doc) => (
-              <ResumeCard
-                key={doc.id}
-                doc={doc}
-                onOpen={() => navigate(`/resume/${doc.id}`)}
-                onChanged={refreshLibrary}
-              />
+          <div className="space-y-8">
+            {families.map((f) => (
+              <section key={f.base.id} aria-label={f.base.title} className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <Layers className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0 flex-1 basis-40">
+                    <h2>
+                      <NameField
+                        value={f.base.title}
+                        label={t('layer.renameHint')}
+                        className="-ms-1.5 w-full text-base font-semibold"
+                        onSave={(v) => void renameStored(f.base.id, v)}
+                      />
+                    </h2>
+                  </div>
+                  <Link to={`/story/${f.base.id}`} className="btn-outline btn-sm" title={t('layer.boardHint')}>
+                    <Table2 className="h-4 w-4" /> {t('layer.board')}
+                  </Link>
+                  <button type="button" className="btn-primary btn-sm" onClick={() => setTuning(f)}>
+                    <Plus className="h-4 w-4" /> {t('layer.newShort')}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+                  {[f.base, ...f.tuned].map((doc) => (
+                    <ResumeCard
+                      key={doc.id}
+                      doc={doc}
+                      role={doc.id === f.base.id ? 'base' : 'tuned'}
+                      base={doc.id === f.base.id ? undefined : f.base}
+                      onOpen={() => navigate(`/resume/${doc.id}`)}
+                      onChanged={refreshLibrary}
+                      onTune={() => setTuning(f)}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
+            <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+              <NewCard onClick={() => setChooser(true)} />
+              {single.map((doc) => (
+                <ResumeCard
+                  key={doc.id}
+                  doc={doc}
+                  onOpen={() => navigate(`/resume/${doc.id}`)}
+                  onChanged={refreshLibrary}
+                  // A CV whose base is gone stands alone until it is edited.
+                  onTune={doc.baseId ? undefined : () => setTuning({ base: doc, tuned: [] })}
+                />
+              ))}
+            </div>
           </div>
         )}
         {libraryLoaded ? <RecentlyDeleted library={library} onChanged={refreshLibrary} /> : null}
@@ -460,6 +507,7 @@ export function Dashboard() {
           onClose={() => setChooser(false)}
         />
       )}
+      {tuning && <NewTuneDialog base={tuning.base} tuned={tuning.tuned} onClose={() => setTuning(null)} />}
       {sampleOpen && (
         <SamplePicker
           onClose={() => setSampleOpen(false)}
@@ -610,11 +658,28 @@ function NewCard({ onClick }: { onClick: () => void }) {
   )
 }
 
-function ResumeCard({ doc, onOpen, onChanged }: { doc: ResumeDocument; onOpen: () => void; onChanged: () => void }) {
+function ResumeCard({
+  doc,
+  role,
+  base,
+  onOpen,
+  onChanged,
+  onTune,
+}: {
+  doc: ResumeDocument
+  /** its place in a family, when it has one */
+  role?: 'base' | 'tuned'
+  /** the story it is tuned from */
+  base?: ResumeDocument
+  onOpen: () => void
+  onChanged: () => void
+  onTune?: () => void
+}) {
   const t = useT()
   const locale = useLocale()
   const [thumbRef, seen] = useLazyMount<HTMLDivElement>()
   const [menu, setMenu] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
   const toast = useAppStore((s) => s.toast)
 
   const duplicate = async () => {
@@ -636,7 +701,7 @@ function ResumeCard({ doc, onOpen, onChanged }: { doc: ResumeDocument; onOpen: (
     setMenu(false)
     await trashDoc(doc.id)
     await onChanged()
-    toast(t('dash.movedToTrash', { title: doc.title }), 'info', {
+    toast(t(role === 'base' ? 'layer.baseTrashed' : 'dash.movedToTrash', { title: doc.title }), 'info', {
       label: t('dash.undo'),
       run: async () => {
         await restoreTrashed(doc.id)
@@ -649,7 +714,12 @@ function ResumeCard({ doc, onOpen, onChanged }: { doc: ResumeDocument; onOpen: (
     <div className="group relative">
       <button
         onClick={onOpen}
-        className="block w-full overflow-hidden rounded-xl border border-border bg-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card"
+        aria-label={doc.title}
+        className={cn(
+          'block w-full overflow-hidden rounded-xl border border-border bg-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card',
+          role && 'border-t-[6px]'
+        )}
+        style={role === 'tuned' && doc.color ? { borderTopColor: doc.color } : undefined}
       >
         <div ref={thumbRef} className="flex aspect-[210/297] justify-center overflow-hidden bg-white">
           {/* One full resume per SAVED DOCUMENT rendered in the route's first
@@ -660,8 +730,20 @@ function ResumeCard({ doc, onOpen, onChanged }: { doc: ResumeDocument; onOpen: (
         </div>
       </button>
       <div className="mt-2 flex items-start justify-between gap-2 px-0.5">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">{doc.title}</p>
+        <div className="min-w-0 flex-1">
+          <label className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            {role && <Dot color={role === 'tuned' ? doc.color : undefined} />}
+            <NameField
+              inputRef={nameRef}
+              value={doc.title}
+              label={t('layer.renameHint')}
+              className="-ms-1.5 w-full flex-1"
+              onSave={(v) => void renameStored(doc.id, v)}
+            />
+            <PencilLine className="h-3 w-3 shrink-0 cursor-text text-muted-foreground" aria-hidden />
+          </label>
+          {role === 'base' && <p className="truncate text-xs text-foreground/80">{t('layer.base')}</p>}
+          {base && <LayerStrip doc={doc} base={base} className="my-1.5" />}
           <p className="text-xs text-muted-foreground">
             {t('dash.edited', { when: timeAgo(doc.updatedAt, Date.now(), locale) })}
           </p>
@@ -673,7 +755,27 @@ function ResumeCard({ doc, onOpen, onChanged }: { doc: ResumeDocument; onOpen: (
           {menu && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="card absolute end-0 z-20 mt-1 w-36 overflow-hidden p-1 shadow-float">
+              <div className="card absolute end-0 z-20 mt-1 w-48 overflow-hidden p-1 shadow-float">
+                <button
+                  className="btn-ghost w-full justify-start"
+                  onClick={() => {
+                    setMenu(false)
+                    nameRef.current?.select()
+                  }}
+                >
+                  <PencilLine className="h-4 w-4" /> {t('layer.rename')}
+                </button>
+                {onTune && (
+                  <button
+                    className="btn-ghost w-full justify-start"
+                    onClick={() => {
+                      setMenu(false)
+                      onTune()
+                    }}
+                  >
+                    <Layers className="h-4 w-4" /> {t('layer.newShort')}
+                  </button>
+                )}
                 <button className="btn-ghost w-full justify-start" onClick={duplicate}>
                   <Copy className="h-4 w-4" /> {t('dash.duplicate')}
                 </button>

@@ -334,6 +334,8 @@ export const LABELS = {
   Left: 'opt.left',
   Center: 'opt.center',
   Right: 'opt.right',
+  'Extra line': 'lbl.extraLine',
+  'Extra line, e.g. Green card holder (optional)': 'lbl.extraLineHint',
   'Printing at': 'opt.printingAt',
   'Print at': 'opt.printAt',
   'Magic fit': 'opt.magicFit',

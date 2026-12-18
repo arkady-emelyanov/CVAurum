@@ -144,8 +144,9 @@ export function EditorTopBar({ doc }: { doc: ResumeDocument }) {
       <input
         value={doc.title}
         onChange={(e) => setTitle(e.target.value)}
-        className="min-w-[4rem] flex-1 text-ellipsis sm:w-44 sm:max-w-[40vw] sm:flex-initial rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium hover:border-border focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
+        className="min-w-[4rem] flex-1 text-ellipsis sm:w-44 sm:max-w-[40vw] sm:flex-initial rounded-md border border-border/70 bg-transparent px-2 py-1 text-sm font-medium hover:border-border focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
         aria-label={t('top.resumeTitle')}
+        title={t('layer.renameHint')}
       />
 
       <SaveStatus dirty={dirty} content={doc.content} />

@@ -45,6 +45,8 @@ import { Maximize, PencilLine, ZoomIn, ZoomOut } from 'lucide-react'
 import type { ResumeDocument } from '@/types/document'
 import { PAGE_DIMENSIONS, MM_TO_PX } from '@/types/metadata'
 import { ensureFontsReady } from '@/data/fonts'
+import { LayerSignals } from '@/components/layers/LayerSignals'
+import { BaseViewPill } from '@/components/layers/parts'
 import { useEditorStore } from '@/store/useEditorStore'
 import { useResumeStore } from '@/store/useResumeStore'
 import { useIsPhone, useMediaQuery } from '@/hooks/useIsPhone'
@@ -255,12 +257,15 @@ import { T } from '@/i18n/T'
 import { useLabel } from '@/i18n/labels'
 import { Sentence } from '@/i18n/Sentence'
 
-export function ResumePreview({ doc }: { doc: ResumeDocument }) {
+/** `baseView`: the page under a CV's own layer. It is drawn as the preview
+ *  is, with nothing to edit: a word typed there would belong to no one. */
+export function ResumePreview({ doc, baseView = false }: { doc: ResumeDocument; baseView?: boolean }) {
   const L = useLabel()
   const zoom = useEditorStore((s) => s.zoom)
   const fitToWidth = useEditorStore((s) => s.autoFit)
   const atsView = useEditorStore((s) => s.atsView)
-  const previewExact = useEditorStore((s) => s.previewExact)
+  const previewOn = useEditorStore((s) => s.previewExact)
+  const previewExact = previewOn || baseView
   const isPhone = useIsPhone()
   // The top bar carries its zoom cluster only from `md` up (EditorTopBar);
   // narrower than that the canvas carries its own pill, mouse or finger.
@@ -276,7 +281,7 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
   // Preview shows the PDF's own pages (PdfPages.tsx). Browser automation keeps
   // the continuous print layout: the export harnesses screenshot and measure
   // that DOM, which is what the PDF is cut from.
-  const pdfPages = exactCanvas && typeof navigator !== 'undefined' && !navigator.webdriver
+  const pdfPages = previewOn && !baseView && typeof navigator !== 'undefined' && !navigator.webdriver
   const focusMode = useEditorStore((s) => s.focusMode)
   const skimView = useEditorStore((s) => s.skimView)
   const updateContent = useResumeStore((s) => s.updateContent)
@@ -345,7 +350,9 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
   const autoFit = doc.metadata.page.autoFit
   // Publish the settled one-page scale so silent exports (Word) can shrink to
   // the same page count the preview/PDF lands on.
-  const setOnePageScale = useEditorStore((s) => s.setOnePageScale)
+  const publishScale = useEditorStore((s) => s.setOnePageScale)
+  // The Word export reads this scale, and it exports the CV, not the base.
+  const setOnePageScale = useCallback((v: number) => void (baseView || publishScale(v)), [baseView, publishScale])
   const setFitResult = useEditorStore((s) => s.setFitResult)
   const setFitTrial = useEditorStore((s) => s.setFitTrial)
   const measureDoc = useDeferredValue(doc)
@@ -417,6 +424,7 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
   const suggestReq = useRef(0)
   useEffect(() => {
     const myReq = ++suggestReq.current
+    if (baseView) return
     const r = fitResultLive
     const need = autoFit && !!r && (r.pages > doc.metadata.page.fit.target || (r.pages > 1 && r.lastPageFill < 0.6))
     // With the fit off, one question only: do a few spilled lines fit back a
@@ -446,7 +454,7 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
       }
     }, 1200)
     return () => clearTimeout(id)
-  }, [fitResultLive, doc, autoFit, setFitOffers, setFitSuggesting, setFitShort])
+  }, [baseView, fitResultLive, doc, autoFit, setFitOffers, setFitSuggesting, setFitShort])
 
   // The live contrast check (src/lib/a11y). It reads the PRINT tree, the DOM
   // the export is painted from, rather than the canvas: the canvas carries
@@ -1106,7 +1114,8 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
         {!exactCanvas && <BlankCanvasTip doc={doc} />}
         {/* Unmistakable mode flag — floating over the canvas while previewing;
             "Back to editing" returns to the editable page on every device. */}
-        {previewExact && (
+        {baseView && <BaseViewPill />}
+        {previewExact && !baseView && (
           <div className="pointer-events-none sticky top-3 z-20 flex h-0 justify-center overflow-visible">
             <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-primary/30 bg-surface/95 py-1 ps-3 pe-1 text-xs font-medium text-foreground shadow-float backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
@@ -1180,6 +1189,9 @@ export function ResumePreview({ doc }: { doc: ResumeDocument }) {
               {/* canvas inline reordering — entry hover cluster + drag sessions
                 for the section/entry grips (edit chrome, portals to body). */}
               {!exactCanvas && <CanvasReorder rootRef={innerRef} />}
+
+              {/* what a tuned CV says its own way, marked in the margin */}
+              {!exactCanvas && <LayerSignals rootRef={innerRef} doc={doc} zoom={effectiveZoom} />}
 
               {/* Paginated WYSIWYG preview chrome: page-gap separators + "Page k / N"
                 badges, siblings of `.rm-root` (never inside it — see PageChrome.tsx's

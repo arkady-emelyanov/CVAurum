@@ -649,8 +649,20 @@ function buildSections(keys: string[], doc: ResumeDocument, C: Ctx, width: numbe
     }
     DATE_COL = DATE_LEFT ? dateColumnFor(tabbedDates()) : DATE_COL_MIN
     if (key === 'summary') {
-      if (!has(b.summary)) continue
-      out.push(heading(label, C, align), ...summaryParas(b.summary!, C))
+      if (!has(b.summary) && !has(b.summaryNote)) continue
+      out.push(heading(label, C, align), ...(has(b.summary) ? summaryParas(b.summary!, C) : []))
+      if (has(b.summaryNote)) {
+        // "right" is the end of the line to Word whichever way the text runs.
+        const side = settings?.noteAlign
+        const alignment = side && (side === 'center' ? AlignmentType.CENTER : AlignmentType.RIGHT)
+        out.push(
+          new Paragraph({
+            spacing: { before: 60, after: 36 },
+            ...(alignment ? { alignment } : {}),
+            children: richToRuns(b.summaryNote!, C.body),
+          })
+        )
+      }
     } else if (key === 'work') {
       out.push(heading(label, C, align))
       for (const w of content.work) {

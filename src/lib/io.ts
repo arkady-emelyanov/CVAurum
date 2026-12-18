@@ -155,6 +155,7 @@ function richSlots(content: ResumeContent): RichSlot[] {
   const at = (key: string, it: Record<string, unknown>, sub: string) => `${key}.${String(it.id ?? '')}.${sub}`
 
   if (content.basics) field(content.basics as unknown as Record<string, unknown>, 'summary', 'basics.summary', 'block')
+  if (content.basics?.summaryNote) field(content.basics as unknown as Record<string, unknown>, 'summaryNote', 'basics.summaryNote', 'line')
   for (const w of items('work')) {
     field(w, 'summary', at('work', w, 'summary'), 'block')
     bullets(w, 'highlights', at('work', w, 'highlights'))

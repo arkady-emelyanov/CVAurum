@@ -11,14 +11,18 @@ import { temporal } from 'zundo'
 import type { ResumeContent, ResumeDocument } from '@/types/document'
 import type { Metadata } from '@/types/metadata'
 import type { TemplateDefaults } from '@/types/template'
+import type { ContentLayer } from '@/types/layer'
 import { applyTemplateToMetadata } from '@/lib/templateApply'
+import { composeContent, withLayer } from '@/lib/layers'
 
 interface ResumeState {
   doc: ResumeDocument | null
+  /** The story the open document is tuned from; null when it stands alone. */
+  base: ResumeDocument | null
   dirty: boolean
   lastSavedAt: number | null
 
-  load: (doc: ResumeDocument) => void
+  load: (doc: ResumeDocument, base?: ResumeDocument | null) => void
   close: () => void
   markSaved: (ts: number) => void
 
@@ -28,6 +32,12 @@ interface ResumeState {
   updateMetadata: (recipe: (m: Metadata) => void) => void
   /** Mutate the whole document (content + metadata together) in one history step. */
   updateDoc: (recipe: (d: ResumeDocument) => void) => void
+
+  /** Change what a tuned CV says of its own and compose it again: bring an
+   *  entry back, take a field back to the base. No-op without a base. */
+  updateLayer: (recipe: (l: ContentLayer) => void) => void
+  /** The base changed under the open CV (its wording was sent down). */
+  rebase: (base: ResumeDocument) => void
 
   setTitle: (title: string) => void
   setJobDescription: (jd: string) => void
@@ -48,8 +58,10 @@ export function breakUndoBurst() {
   burstBroken = true
 }
 
-function touch(doc: ResumeDocument): ResumeDocument {
-  return { ...doc, updatedAt: Date.now() }
+/** Stamps a change and, on a tuned CV, works its layer out again: every edit
+ *  passes here, so none has to know it is an override. */
+function touch(doc: ResumeDocument, base: ResumeDocument | null): ResumeDocument {
+  return { ...withLayer(doc, base), updatedAt: Date.now() }
 }
 
 /** Did an update change anything but the clock? One that did not is not an
@@ -62,11 +74,12 @@ export const useResumeStore = create<ResumeState>()(
   temporal(
     (set, get) => ({
       doc: null,
+      base: null,
       dirty: false,
       lastSavedAt: null,
 
-      load: (doc) => set({ doc, dirty: false, lastSavedAt: doc.updatedAt }),
-      close: () => set({ doc: null, dirty: false, lastSavedAt: null }),
+      load: (doc, base = null) => set({ doc, base, dirty: false, lastSavedAt: doc.updatedAt }),
+      close: () => set({ doc: null, base: null, dirty: false, lastSavedAt: null }),
       markSaved: (ts) => set({ dirty: false, lastSavedAt: ts }),
 
       updateContent: (recipe) => {
@@ -75,7 +88,7 @@ export const useResumeStore = create<ResumeState>()(
         const next = structuredClone(cur)
         recipe(next.content)
         if (!changed(cur, next)) return
-        set({ doc: touch(next), dirty: true })
+        set({ doc: touch(next, get().base), dirty: true })
       },
 
       updateMetadata: (recipe) => {
@@ -84,7 +97,7 @@ export const useResumeStore = create<ResumeState>()(
         const next = structuredClone(cur)
         recipe(next.metadata)
         if (!changed(cur, next)) return
-        set({ doc: touch(next), dirty: true })
+        set({ doc: touch(next, get().base), dirty: true })
       },
 
       updateDoc: (recipe) => {
@@ -93,29 +106,46 @@ export const useResumeStore = create<ResumeState>()(
         const next = structuredClone(cur)
         recipe(next)
         if (!changed(cur, next)) return
-        set({ doc: touch(next), dirty: true })
+        set({ doc: touch(next, get().base), dirty: true })
+      },
+
+      updateLayer: (recipe) => {
+        const { doc: cur, base } = get()
+        if (!cur?.baseId || !base) return
+        const layer: ContentLayer = structuredClone(cur.layer ?? { lists: {} })
+        recipe(layer)
+        const next = { ...cur, layer, content: composeContent(base.content, layer) }
+        if (!changed(cur, next)) return
+        set({ doc: touch(next, base), dirty: true })
+      },
+
+      rebase: (base) => {
+        const cur = get().doc
+        if (cur?.baseId !== base.id) return
+        const next = { ...cur, content: composeContent(base.content, cur.layer ?? { lists: {} }) }
+        set({ base, doc: touch(next, base), dirty: true })
       },
 
       setTitle: (title) => {
         const cur = get().doc
         if (!cur) return
-        set({ doc: touch({ ...cur, title }), dirty: true })
+        set({ doc: touch({ ...cur, title }, get().base), dirty: true })
       },
 
       setJobDescription: (jd) => {
         const cur = get().doc
         if (!cur) return
-        set({ doc: touch({ ...cur, jobDescription: jd }), dirty: true })
+        set({ doc: touch({ ...cur, jobDescription: jd }, get().base), dirty: true })
       },
 
       applyTemplate: (defaults) => {
         const cur = get().doc
         if (!cur) return
         const merged = applyTemplateToMetadata(cur.metadata, defaults)
-        set({ doc: touch({ ...cur, metadata: merged }), dirty: true })
+        set({ doc: touch({ ...cur, metadata: merged }, get().base), dirty: true })
       },
 
-      replaceDoc: (doc) => set({ doc: touch(doc), dirty: true }),
+      replaceDoc: (doc) => set({ doc: touch(doc, get().base), dirty: true }),
     }),
     {
       limit: 100,

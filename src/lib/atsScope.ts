@@ -80,8 +80,8 @@ export function visibleDocument(doc: ResumeDocument): ResumeDocument {
   // The summary is a body section that lives inside `basics`, so it is dropped
   // on its own - and only it. The name, title, contact details and profile
   // links sit in the header, which no section list governs.
-  if (!visible.has('summary') && c.basics.summary) {
-    content.basics = { ...c.basics, summary: '' }
+  if (!visible.has('summary') && (c.basics.summary || c.basics.summaryNote)) {
+    content.basics = { ...c.basics, summary: '', summaryNote: undefined }
   }
 
   content.custom = c.custom.filter((sec) => visible.has(`custom-${sec.id}`))

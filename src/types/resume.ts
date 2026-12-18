@@ -44,6 +44,9 @@ export const BasicsSchema = z.object({
   url: z.string().optional().default(''),
   /** Rich-text (sanitized HTML) professional summary. */
   summary: z.string().optional().default(''),
+  /** One line of its own under the summary, rich text: "Green card holder"
+   *  (CVAurum extension; lib/summaryNote.ts) */
+  summaryNote: z.string().optional(),
   location: LocationSchema.optional().default({}),
   /** What the reader sees for `url` - see ProfileSchema.label. */
   urlLabel: z.string().optional(),
