@@ -25,6 +25,21 @@ That's the entire setup: a Vite dev server and your browser. No Docker, no datab
 
 ---
 
+## 🧬 Layered CVs (this fork)
+
+This is a modified version of [CVAurum](https://github.com/akhil-dara/cvaurum) by Akhil Dara, under the same AGPL-3.0 licence. It replaces "one document per CV" with two layers:
+
+- **Base CV:** an ordinary resume holding everything: every role, project and skill.
+- **Tuned CVs:** one for each kind of job (software engineer, platform engineer, data platform engineer). Each stores only what it changes: reworded fields, entries left out, entries of its own, its own order. Everything else is read from the base, so a fix there reaches every CV that has no wording of its own in that field.
+
+Each CV has a name, a colour, and its own template and design. Switch between them in the bar under the editor's title, use the eyes in the **Layers** panel to choose which entries are on the page, switch **My changes** off to see the base underneath, send a wording back down to the base, or open **Compare all** for a word-by-word diff of every CV against the base. Overrides work per field: rewording one bullet makes that entry's whole bullet list the CV's own.
+
+Each block can also be edited as plain Markdown in a popup, by hand or by way of a chatbot: **Copy for chatbot**, then paste the reply back.
+
+The model is in `src/lib/layers.ts`. See [CHANGELOG.md](./CHANGELOG.md) for everything this fork changes.
+
+---
+
 ## ✨ Why CVAurum
 
 **Why it's different.** There is no server behind CVAurum, so there is nothing to sign up for and nowhere for your data to go. No account, no analytics, no tracking, no cookies. The PDF is drawn by CVAurum's own vector engine as real, selectable text, so an ATS reads it word for word, exactly as the app's "What ATS sees" view shows it.

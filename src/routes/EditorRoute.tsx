@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { loadDoc } from '@/lib/storage'
+import { loadLayered } from '@/lib/storage'
+import { useAppStore } from '@/store/useAppStore'
 import { useResumeStore } from '@/store/useResumeStore'
 import { useAutosave } from '@/hooks/useAutosave'
 import { Editor } from '@/components/editor/Editor'
@@ -10,11 +11,17 @@ import '@/i18n/enApp'
 import { useLabel } from '@/i18n/labels'
 import { Sentence } from '@/i18n/Sentence'
 
+/** One editor per document: switching between a base and its CVs unmounts the
+ *  one before, which is what saves its last edits. */
 export function EditorRoute() {
+  const { id } = useParams<{ id: string }>()
+  return <EditorForDoc key={id} id={id} />
+}
+
+function EditorForDoc({ id }: { id?: string }) {
   const t = useT()
   const L = useLabel()
   useTitle(t('editor.docTitle'))
-  const { id } = useParams<{ id: string }>()
   const load = useResumeStore((s) => s.load)
   const close = useResumeStore((s) => s.close)
   const doc = useResumeStore((s) => s.doc)
@@ -25,10 +32,12 @@ export function EditorRoute() {
     if (!id) return
     let active = true
     setStatus('loading')
-    loadDoc(id).then((d) => {
+    loadLayered(id).then((found) => {
       if (!active) return
-      if (d) {
-        load(d)
+      if (found) {
+        load(found.doc, found.base)
+        // The layer bar lists this CV's siblings from the library.
+        void useAppStore.getState().refreshLibrary()
         // Reset undo history so it never crosses documents.
         useResumeStore.temporal.getState().clear()
         setStatus('ready')

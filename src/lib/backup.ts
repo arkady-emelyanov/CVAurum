@@ -19,6 +19,7 @@ import {
   loadTracker,
   saveTracker,
 } from '@/lib/storage'
+import { detached, withLayer } from '@/lib/layers'
 import type { JobApplication } from '@/types/tracker'
 
 const APP = 'cvaurum'
@@ -101,7 +102,12 @@ export async function importFullBackup(file: File, mode: 'merge' | 'replace' = '
     .map((r) => (r as { data: ResumeDocument }).data)
 
   if (mode === 'replace') await clearAllDocs()
-  const existing = new Set((await loadAllDocs()).map((d) => d.id))
+  const library = new Map((await loadAllDocs()).map((d) => [d.id, d]))
+  const existing = new Set(library.keys())
+  /** base stories restored from this file, by the id they had in it */
+  const bases = new Map<string, ResumeDocument>()
+  // Bases first, so a tuned CV always finds the one it stands on.
+  resumes.sort((a, b) => Number(!!a.baseId) - Number(!!b.baseId))
   let importedResumes = 0
   for (const doc of resumes) {
     let d = doc
@@ -117,6 +123,18 @@ export async function importFullBackup(file: File, mode: 'merge' | 'replace' = '
     if (d.content.basics.image && !/^data:image\//i.test(d.content.basics.image)) {
       d.content.basics.image = ''
     }
+    // The base may have come in under a new id. The layer is worked out again
+    // from the text just cleaned; only the wording of left-out entries comes
+    // from the file's own layer, so that is cleaned of remote logos too.
+    const photo = d.layer?.basicsOff?.set.image
+    if (typeof photo === 'string' && !/^data:image\//i.test(photo)) delete d.layer!.basicsOff!.set.image
+    for (const l of Object.values(d.layer?.lists ?? {})) {
+      for (const patch of [...Object.values(l.edit ?? {}), ...Object.values(l.off ?? {})]) dropNonDataLogos(patch.set as LogoEntry)
+    }
+    if (d.baseId) {
+      const base = bases.get(d.baseId) ?? library.get(d.baseId)
+      d = base ? withLayer({ ...d, baseId: base.id }, base) : detached(d)
+    } else bases.set(doc.id, d)
     await saveDoc(d)
     existing.add(d.id)
     importedResumes++

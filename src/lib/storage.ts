@@ -7,6 +7,8 @@ import { withProfileAddresses } from '@/lib/profileAddress'
 import { createStore, get, set, del, keys } from 'idb-keyval'
 import { isLocale, type Locale } from '@/i18n/core'
 import { ResumeDocumentSchema, type ResumeDocument } from '@/types/document'
+import { composeDoc, settleIds } from '@/lib/layers'
+import { BasicsSchema } from '@/types/resume'
 import type { JobApplication } from '@/types/tracker'
 
 const store = createStore('cvaurum-db', 'kv')
@@ -62,8 +64,10 @@ export async function loadAllDocs(): Promise<ResumeDocument[]> {
       .map((d) => parseStoredDoc(d))
       .filter((d): d is ResumeDocument => d !== null)
       .sort((a, b) => b.updatedAt - a.updatedAt)
+    const byId = new Map(docs.map((d) => [d.id, d]))
+    const composed = docs.map((d) => composeDoc(d, d.baseId ? byId.get(d.baseId) : null))
     lastLoad = { stored: raw.length, shown: docs.length, failed: false }
-    return docs
+    return composed
   } catch (e) {
     console.error('Failed to load resumes', e)
     lastLoad = { stored: 0, shown: 0, failed: true }
@@ -72,8 +76,34 @@ export async function loadAllDocs(): Promise<ResumeDocument[]> {
 }
 
 export async function loadDoc(id: string): Promise<ResumeDocument | null> {
+  return (await loadLayered(id))?.doc ?? null
+}
+
+async function readDoc(id: string): Promise<ResumeDocument | null> {
   const raw = await get<ResumeDocument>(DOC_PREFIX + id, store)
   return raw ? parseStoredDoc(raw) : null
+}
+
+/** A document as it reads today, with the base story it is tuned from (null
+ *  when it stands alone, or when its base is gone). */
+export async function loadLayered(id: string): Promise<{ doc: ResumeDocument; base: ResumeDocument | null } | null> {
+  const doc = await readDoc(id)
+  if (!doc) return null
+  const base = doc.baseId ? await readDoc(doc.baseId) : null
+  return { doc: composeDoc(doc, base), base }
+}
+
+/** The CVs tuned from a base, as they read today. */
+export async function loadTuned(baseId: string): Promise<ResumeDocument[]> {
+  return (await loadAllDocs()).filter((d) => d.baseId === baseId)
+}
+
+/** The base a new CV can be tuned from: every entry has a stored id, which is
+ *  what a layer finds it by. */
+export async function loadAsBase(id: string): Promise<ResumeDocument | null> {
+  const doc = await readDoc(id)
+  if (doc && settleIds(doc.content)) await saveDoc(doc)
+  return doc
 }
 
 /** Wide status including the pre-check default; the dashboard notice reads this. */
@@ -159,6 +189,13 @@ export function trashExpired(deletedAt: number, now: number): boolean {
 
 /** Moves a resume to Recently deleted. */
 export async function trashDoc(id: string): Promise<void> {
+  // A tuned CV's stored text is as old as its last save, while its base may
+  // have moved on since. Write down how each one reads today before the base
+  // goes, so it stands on its own with nothing missing. The same for a tuned
+  // CV that goes itself: its base may be gone by the time it is restored.
+  const self = await loadLayered(id).catch(() => null)
+  if (self?.base) await saveDoc(self.doc)
+  else for (const d of await loadTuned(id)) await saveDoc(d)
   const raw = await get(DOC_PREFIX + id, store)
   if (!raw) return
   // written before the original goes: a failure between the two leaves the
@@ -310,8 +347,20 @@ export function parseStoredDoc(doc: ResumeDocument): ResumeDocument | null {
   return null
 }
 
+/** A tuned CV's layer can name a personal detail this version has no field
+ *  for (one that was since removed). The schema drops such a value from the
+ *  content; left in the layer, it would mark the header as tuned with nothing
+ *  there to show. */
+function dropUnknownDetails(doc: ResumeDocument): void {
+  for (const patch of [doc.layer?.basics, doc.layer?.basicsOff]) {
+    if (!patch) continue
+    for (const k of Object.keys(patch.set)) if (!(k in BasicsSchema.shape)) delete patch.set[k]
+  }
+}
+
 function finish(doc: ResumeDocument): ResumeDocument {
   // Profiles saved with their address in the username field link again.
   withProfileAddresses(doc.content)
+  dropUnknownDetails(doc)
   return scrubRetiredAvatar(doc)
 }

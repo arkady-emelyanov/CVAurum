@@ -18,7 +18,7 @@ function readEmptyPref(): EmptySectionsPref {
 /** The per-section visual style fields the style painter copies. */
 export type CopiedStyle = Record<string, string>
 
-export type LeftTab = 'content' | 'design' | 'templates' | 'ats'
+export type LeftTab = 'content' | 'layers' | 'design' | 'templates' | 'ats'
 
 /** Keep a stepped zoom at two decimals — a fitted scale is a long fraction
  *  (0.816429…), and 81.6429% would render as a jittery readout. */
@@ -67,6 +67,9 @@ interface EditorState {
   atsView: boolean
   /** render the canvas exactly as the exported PDF (no edit chrome/placeholders) */
   previewExact: boolean
+  /** The open CV's own layer is switched off: the page shows the base story
+   *  under it, to look at and not to edit. */
+  layerOff: boolean
   /** dim everything except the section under the cursor (zen editing) */
   focusMode: boolean
   /** Whether the editing canvas shows sections with nothing in them
@@ -107,6 +110,7 @@ interface EditorState {
   setContrast: (r: { report: ContrastReport; groups: ContrastGroup[] } | null) => void
   setAtsView: (v: boolean) => void
   setPreviewExact: (v: boolean) => void
+  setLayerOff: (v: boolean) => void
   setFocusMode: (v: boolean) => void
   setEmptySections: (v: EmptySectionsPref) => void
   markFresh: (key: string) => void
@@ -135,6 +139,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   copiedStyle: null,
   skimView: false,
   previewExact: false,
+  layerOff: false,
   focusMode: false,
   emptySections: readEmptyPref(),
   freshSections: [],
@@ -208,7 +213,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (get().fitSuggesting !== fitSuggesting) set({ fitSuggesting })
   },
   setAtsView: (atsView) => set({ atsView }),
-  setPreviewExact: (previewExact) => set({ previewExact }),
+  // Edit and Preview are both about this CV, so either switches it back on.
+  setPreviewExact: (previewExact) => set({ previewExact, layerOff: false }),
+  setLayerOff: (layerOff) => set({ layerOff }),
   setFocusMode: (focusMode) => set({ focusMode }),
   setEmptySections: (emptySections) => {
     try {

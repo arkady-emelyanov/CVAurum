@@ -16,8 +16,11 @@ import { PdfExportStatus } from './PdfExportStatus'
 import { EditorTour } from './EditorTour'
 import { CommandPalette } from './CommandPalette'
 import { ShareDialog } from './ShareDialog'
+import { TextPopup } from './TextPopup'
 import { LeftRail } from './LeftRail'
 import { ContentPanel } from './panels/ContentPanel'
+import { LayersPanel } from '@/components/layers/LayersPanel'
+import { LayerBar } from '@/components/layers/LayerBar'
 import { DesignPanel } from './panels/DesignPanel'
 import { AtsPanel } from './panels/AtsPanel'
 import { TemplateGallery } from './TemplateGallery'
@@ -31,6 +34,7 @@ import { useLabel } from '@/i18n/labels'
 
 const PANEL_TITLES = {
   content: 'panel.content',
+  layers: 'panel.layers',
   design: 'panel.design',
   templates: 'panel.templates',
   ats: 'panel.ats',
@@ -45,6 +49,13 @@ export function Editor({ doc }: { doc: ResumeDocument }) {
   // change, so typing paid a second full-tree render for nothing.
   const leftTab = useEditorStore((s) => s.leftTab)
   const leftOpen = useEditorStore((s) => s.leftOpen)
+  // With this CV's layer off the page shows the base's words in this CV's
+  // design; any change to the CV switches the layer back on, so nothing is
+  // ever edited out of sight.
+  const base = useResumeStore((s) => s.base)
+  const layerOff = useEditorStore((s) => s.layerOff)
+  const shown = useMemo(() => (layerOff && base ? { ...doc, content: base.content } : doc), [layerOff, base, doc])
+  useEffect(() => useEditorStore.getState().setLayerOff(false), [doc.content])
   // A touch device under `xl` can't show the panel and a usable canvas at the
   // same time — side by side, the sheet is squeezed to its 0.35 minimum scale
   // and every on-canvas control with it. There the panel takes the whole
@@ -126,6 +137,7 @@ export function Editor({ doc }: { doc: ResumeDocument }) {
     <div className="flex h-screen flex-col overflow-hidden bg-background">
       <SkipLink label="Skip to your resume" onSkip={skipToPage} />
       <EditorTopBar doc={doc} />
+      <LayerBar doc={doc} />
       <PdfExportStatus />
       <div className="flex min-h-0 flex-1 flex-col desk:flex-row">
         <LeftRail />
@@ -164,6 +176,7 @@ export function Editor({ doc }: { doc: ResumeDocument }) {
               </div>
               <div className="panel-scroll w-full flex-1 p-4">
                 {leftTab === 'content' && <ContentPanel doc={doc} />}
+                {leftTab === 'layers' && <LayersPanel doc={doc} />}
                 {leftTab === 'design' && <DesignPanel doc={doc} />}
                 {leftTab === 'templates' && <TemplateGallery doc={doc} />}
                 {leftTab === 'ats' && <AtsPanel doc={doc} />}
@@ -182,12 +195,13 @@ export function Editor({ doc }: { doc: ResumeDocument }) {
             leftOpen && (split ? 'phone:hidden' : 'hidden'),
           )}
         >
-          <ResumePreview doc={doc} />
+          <ResumePreview doc={shown} baseView={shown !== doc} />
         </main>
       </div>
       <EditorTour />
       <CommandPalette doc={doc} />
       <ShareDialog doc={doc} />
+      <TextPopup doc={doc} />
     </div>
   )
 }

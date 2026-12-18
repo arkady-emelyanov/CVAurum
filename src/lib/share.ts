@@ -17,6 +17,7 @@
  * No network, no dependency — WebCrypto + the native Compression Streams API.
  */
 import type { LogoEntry } from './entryLogos'
+import { detached } from './layers'
 import type { ResumeDocument } from '@/types/document'
 
 const PBKDF2_ITERS = 600_000
@@ -145,7 +146,9 @@ export interface ShareLink {
  */
 export async function buildShareLink(doc: ResumeDocument, origin: string, passphrase: string): Promise<ShareLink> {
   const strippedImages = hasImages(doc)
-  const light = strippedImages ? stripImages(doc) : doc
+  // The sender's layer names entries this CV leaves out: those stay home.
+  const own = detached(doc)
+  const light = strippedImages ? stripImages(own) : own
   const payload = 'e' + toB64url(await seal(light, passphrase))
   return { url: `${origin}/r#${payload}`, bytes: payload.length, encrypted: true, strippedImages }
 }

@@ -1,4 +1,4 @@
-import { FileText, Palette, LayoutTemplate, Target, PanelLeftClose, PanelLeft, Eye } from 'lucide-react'
+import { FileText, Layers, Palette, LayoutTemplate, Target, PanelLeftClose, PanelLeft, Eye } from 'lucide-react'
 import { useEditorStore, type LeftTab } from '@/store/useEditorStore'
 import { cn } from '@/lib/utils'
 import { useT, type MsgKey } from '@/i18n'
@@ -8,6 +8,7 @@ import '@/i18n/enApp'
 // presses and the panel it opens cannot disagree.
 const TABS: { id: LeftTab; key: MsgKey; icon: typeof FileText }[] = [
   { id: 'content', key: 'rail.content', icon: FileText },
+  { id: 'layers', key: 'rail.layers', icon: Layers },
   { id: 'design', key: 'rail.design', icon: Palette },
   { id: 'templates', key: 'rail.templates', icon: LayoutTemplate },
   { id: 'ats', key: 'rail.score', icon: Target },

@@ -35,11 +35,18 @@
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { GripVertical, ArrowUp, ArrowDown, CopyPlus, ScissorsLineDashed } from 'lucide-react'
+import { GripVertical, ArrowUp, ArrowDown, CopyPlus, EyeOff, ScissorsLineDashed } from 'lucide-react'
 import { useResumeStore } from '@/store/useResumeStore'
 import { moveSectionTo, moveEntry, sectionLabel, duplicateItem, adoptShownSections } from '@/lib/sections'
 import { hasPagePin, togglePagePin } from '@/lib/pageBreakPins'
 import { cn } from '@/lib/utils'
+import { blockState } from '@/lib/layers'
+import { hasBlockText } from '@/lib/blockText'
+import { openTextPopup } from '@/components/editor/TextPopup'
+import { MarkdownMark } from '@/components/ui/MarkdownMark'
+import { deleteItem } from '@/store/deleteItem'
+import { useT } from '@/i18n'
+import '@/i18n/enApp'
 import { useLabel } from '@/i18n/labels'
 
 const MOUSE_ACTIVATE_PX = 5
@@ -88,6 +95,7 @@ interface DragSession {
 
 export function CanvasReorder({ rootRef }: { rootRef: RefObject<HTMLDivElement | null> }) {
   const L = useLabel()
+  const t = useT()
   const [hover, setHover] = useState<HoverEntry | null>(null)
   const [slot, setSlot] = useState<Slot | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -105,6 +113,11 @@ export function CanvasReorder({ rootRef }: { rootRef: RefObject<HTMLDivElement |
   const autoFitOn = useResumeStore((s) => s.doc?.metadata.page.autoFit ?? true)
   const hoverPinned = useResumeStore((s) =>
     hover && s.doc ? hasPagePin(s.doc.metadata.page.breaks, hover.sectionKey, hover.id) : false
+  )
+  // On a tuned CV, an entry the base has can be switched off here: left out
+  // of this CV, with the way back in the message and in the section's mark.
+  const canLeaveOut = useResumeStore(
+    (s) => !!hover && !!s.base && blockState(s.doc?.layer, hover.sectionKey, hover.id).state !== 'own'
   )
   const toggleHoveredPin = () => {
     if (!hover) return
@@ -573,6 +586,34 @@ export function CanvasReorder({ rootRef }: { rootRef: RefObject<HTMLDivElement |
           >
             <CopyPlus className="h-3.5 w-3.5" />
           </button>
+          {hasBlockText(hover.sectionKey) && (
+            <button
+              type="button"
+              className={clusterBtn}
+              onClick={() => {
+                openTextPopup(hover.sectionKey, hover.id)
+                setHover(null)
+              }}
+              aria-label={t('text.open')}
+              title={t('text.open')}
+            >
+              <MarkdownMark className="h-2.5 w-4" />
+            </button>
+          )}
+          {canLeaveOut && (
+            <button
+              type="button"
+              className={clusterBtn}
+              onClick={() => {
+                deleteItem(hover.sectionKey, hover.id)
+                setHover(null)
+              }}
+              aria-label={t('layer.leaveOut')}
+              title={t('layer.leaveOut')}
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+            </button>
+          )}
           {!autoFitOn && (
             // Words, not a lone glyph: an arrow onto a line read as Download.
             <button

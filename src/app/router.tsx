@@ -56,6 +56,7 @@ const PromptsPage = lazyRoute(() => import('@/routes/Prompts').then((m) => ({ de
 const GuidePage = lazyRoute(() => import('@/routes/Guide').then((m) => ({ default: m.Guide })))
 const GuidesPage = lazyRoute(() => import('@/routes/Guides').then((m) => ({ default: m.Guides })))
 const EditorRoute = lazyRoute(() => import('@/routes/EditorRoute').then((m) => ({ default: m.EditorRoute })))
+const StoryBoard = lazyRoute(() => import('@/routes/StoryBoard').then((m) => ({ default: m.StoryBoard })))
 const Tracker = lazyRoute(() => import('@/routes/Tracker').then((m) => ({ default: m.Tracker })))
 const PrintPage = lazyRoute(() => import('@/routes/PrintPage').then((m) => ({ default: m.PrintPage })))
 const ShareReceive = lazyRoute(() => import('@/routes/ShareReceive').then((m) => ({ default: m.ShareReceive })))
@@ -154,6 +155,7 @@ export const router = createBrowserRouter([
       ...GUIDES.map((g) => ({ path: `/${g.slug}`, element: s(<GuidePage />) })),
       { path: '/app', element: s(<Dashboard />) },
       { path: '/resume/:id', element: s(<EditorRoute />) },
+      { path: '/story/:id', element: s(<StoryBoard />) },
       { path: '/tracker', element: s(<Tracker />) },
       { path: '/r', element: s(<ShareReceive />) },
       // A wrong address is not an error: it gets its own page, inside the
