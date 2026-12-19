@@ -46,6 +46,9 @@ export const fa: Record<ShellKey, string> = {
   'footer.builtFor': 'ساخته‌شده برای هر کسی که دنبال کار می‌گردد.',
   'nav.guides': 'راهنماها',
   'footer.local': '۱۰۰٪ محلی · AGPL-3.0',
+  'fork.notice': 'این نسخه‌ای تغییریافته از CVAurum است، نه نسخهٔ اصلی.',
+  'fork.original': 'نسخهٔ اصلی از Akhil Dara',
+  'fork.source': 'کد این نسخه',
 
   // ------------------------------------------------------------- the top bar
   'top.downloadPdf': 'دانلود PDF',

@@ -61,6 +61,9 @@ export const en = {
   'footer.builtFor': 'Built for everyone job hunting.',
   'nav.guides': 'Guides',
   'footer.local': '100% local · AGPL-3.0',
+  'fork.notice': 'This is a modified version of CVAurum, not the original release.',
+  'fork.original': 'Original by Akhil Dara',
+  'fork.source': 'Source of this version',
 
   // ----------------------------------------------------------- the top bar
   'top.downloadPdf': 'Download PDF',

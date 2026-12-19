@@ -13,6 +13,7 @@
  * Kept pure and dependency-free on purpose: it is imported by a Node build step
  * with no DOM and no browser, and it is the part worth unit-testing.
  */
+import { UPSTREAM_URL } from '@/lib/repo'
 import { TEMPLATES, TEMPLATE_MAP, galleryOrder, templatePath } from '@/templates/registry'
 import type { TemplateConfig, TemplateTag } from '@/types/template'
 import { htmlEscape } from '@/lib/utils'
@@ -1669,7 +1670,7 @@ ${signature}
     <p>${SAMPLE_COUNT} complete resumes for named jobs, each written out in full on its own page and filterable by field, career stage and the country it is written for — <a href="/examples">read the ${SAMPLE_COUNT} resume examples</a>. Every person, employer, address and figure in them is invented.</p>
     <h2>Prompts</h2>
     <p>${PROMPTS.length} copy-ready prompts for whatever AI assistant you already use — <a href="/prompts">start from your own history instead of a blank page</a>. Each asks for JSON Resume, which this app imports, and none of them will invent experience you do not have.</p>
-    <p>CVAurum is open source under the AGPL-3.0: <a href="${COPY.links.repo}">${COPY.links.repo}</a>.</p>
+    <p>CVAurum is open source under the AGPL-3.0: <a href="${COPY.links.repo}">${COPY.links.repo}</a>. This is a modified version; the original is by Akhil Dara: <a href="${UPSTREAM_URL}">${UPSTREAM_URL}</a>.</p>
   </main>`
 }
 

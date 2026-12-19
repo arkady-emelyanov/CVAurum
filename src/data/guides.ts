@@ -902,7 +902,7 @@ export const GUIDES: readonly Guide[] = [
     short: 'About',
     intro: [
       `CVAurum is a free, open-source resume builder that runs entirely in your browser. It has ${TEMPLATE_COUNT} designs, ${SAMPLE_COUNT} complete example resumes, an ATS check, PDF import and PDF, Word and JSON Resume export, with no account, no server and no tracking.`,
-      'It is made by Akhil Dara and published under the AGPL-3.0, so the whole application can be read, run and changed by anyone. Questions, bug reports and suggestions go to the [source repository](https://github.com/akhil-dara/cvaurum) on GitHub.',
+      'CVAurum is made by Akhil Dara and published under the AGPL-3.0, so the whole application can be read, run and changed by anyone. This site runs a modified version, not the [original](https://github.com/akhil-dara/cvaurum). Questions, bug reports and suggestions about this version go to its own [source repository](https://github.com/arkady-emelyanov/cvaurum) on GitHub.',
     ],
     sections: [
       {
@@ -942,7 +942,7 @@ export const GUIDES: readonly Guide[] = [
     faq: [
       {
         q: 'Who is behind CVAurum?',
-        a: 'It is made by Akhil Dara and developed in the open on GitHub, where every change to the application can be read.',
+        a: 'CVAurum is made by Akhil Dara. This site runs a modified version of it, developed in the open on GitHub, where every change to the application can be read.',
       },
       {
         q: 'How is CVAurum paid for?',
@@ -950,7 +950,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         q: 'How do I report a problem or ask for a feature?',
-        a: 'Open an issue on the [source repository](https://github.com/akhil-dara/cvaurum). Because there is no account, there is no support inbox tied to your resumes; nothing about them reaches anyone.',
+        a: 'Open an issue on the [source repository](https://github.com/arkady-emelyanov/cvaurum). Because there is no account, there is no support inbox tied to your resumes; nothing about them reaches anyone.',
       },
     ],
     action: { label: 'Start a resume', href: '/app' },

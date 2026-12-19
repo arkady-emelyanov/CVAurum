@@ -4,14 +4,14 @@
  * A guide's paragraphs were plain strings, so a sentence that pointed at an
  * example or a design could only name its address in brackets - read by
  * nobody, followed by no crawler, and no anchor text to say where it went
- * (2026-10-24). Only a path on this site, or this project's own repository,
+ * (2026-10-24). Only a path on this site, or this project's own repository or the original's,
  * is a link; anything else stays the text it was, so nothing in a guide can
  * send a reader somewhere unvetted or run a script.
  */
 export type LinkPart = string | { label: string; href: string }
 
-// a path on this site, or this project's own source repository - nothing else
-const LINK = /\[([^\]\n]+)\]\((\/[a-z0-9/#?=&-]*|https:\/\/github\.com\/akhil-dara\/[A-Za-z0-9/_.-]*)\)/gi
+// a path on this site, or this project's own source repository or the original's - nothing else
+const LINK = /\[([^\]\n]+)\]\((\/[a-z0-9/#?=&-]*|https:\/\/github\.com\/(?:akhil-dara|arkady-emelyanov)\/[A-Za-z0-9/_.-]*)\)/gi
 
 /** True for the one kind of address outside the site a guide may link to. */
 export const isExternal = (href: string): boolean => href.startsWith('https://')

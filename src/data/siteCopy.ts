@@ -199,7 +199,7 @@ export const SITE: SiteCopy = {
     { label: 'Offline', value: 'installs as a web app and works with no connection: the app, its Latin fonts and the colour profile are saved on the device at install, and each resume\u2019s export fonts are saved quietly while you are online, so it exports with no connection too. Every font is bundled with the app, so no third-party server is ever contacted' },
     { label: 'Sharing', value: 'an encrypted link (AES-256-GCM, key derived from a passphrase) or an exported file' },
     { label: 'Platform', value: 'any modern browser on desktop, tablet or phone; JavaScript is required to edit (the public pages carry their content in plain HTML)' },
-    { label: 'Licence and source', value: 'AGPL-3.0 (open source; a commercial licence is available from the author for use that cannot meet its terms); the whole application is public at https://github.com/akhil-dara/cvaurum' },
+    { label: 'Licence and source', value: 'AGPL-3.0 (open source; a commercial licence is available from the author for use that cannot meet its terms); the whole application is public at https://github.com/arkady-emelyanov/cvaurum — a modified version of the original by Akhil Dara, which is at https://github.com/akhil-dara/cvaurum' },
   ],
   limits: [
     'It has no server, so there is no cloud sync and no account: a resume lives in the browser it was made in, and moves to another device by a backup file, a JSON Resume file or an encrypted link.',
@@ -245,7 +245,7 @@ export const SITE: SiteCopy = {
   ],
   links: {
     site: 'https://cvaurum.com',
-    repo: 'https://github.com/akhil-dara/cvaurum',
+    repo: 'https://github.com/arkady-emelyanov/cvaurum',
     gallery: '/templates',
     app: '/app',
   },
