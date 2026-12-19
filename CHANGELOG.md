@@ -18,6 +18,7 @@ Changes made in this fork of [CVAurum](https://github.com/akhil-dara/cvaurum). I
 
 ### Changed
 
+- Source links go to this fork, and the footer, the resume list and the About page say that this is a modified version and link the original.
 - The resume list groups a base with the CVs tuned from it.
 - The title field in the editor has a visible border, so it reads as something that can be edited.
 - Deleting an entry in a tuned CV leaves it out of that CV only; the base keeps it.

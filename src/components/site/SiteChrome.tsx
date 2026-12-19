@@ -18,9 +18,9 @@ import { useAppStore } from '@/store/useAppStore'
 import { Logo } from '@/components/ui/Logo'
 import { InstallButton } from '@/components/ui/InstallButton'
 import { SiteMenuButton } from './SiteMenu'
+import { ModifiedNotice } from './ModifiedNotice'
+import { REPO_URL } from '@/lib/repo'
 import { cn } from '@/lib/utils'
-
-export const REPO_URL = 'https://github.com/akhil-dara/cvaurum'
 
 /** Which public page the reader is on, so its nav item says so. */
 export type SiteSection = 'templates' | 'examples' | 'prompts' | null
@@ -157,6 +157,7 @@ export function SiteFooter() {
           </Link>
         ))}
       </nav>
+      <ModifiedNotice className="mx-auto max-w-6xl px-6 pb-7 text-center sm:text-start" />
     </footer>
   )
 }

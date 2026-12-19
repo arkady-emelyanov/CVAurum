@@ -30,6 +30,7 @@ import { renameStored } from '@/store/layerActions'
 import { NewTuneDialog } from '@/components/layers/NewTuneDialog'
 import { LayerStrip } from '@/components/layers/LayerStrip'
 import { Dot, NameField } from '@/components/layers/parts'
+import { ModifiedNotice } from '@/components/site/ModifiedNotice'
 import { InstallButton } from '@/components/ui/InstallButton'
 import { useTitle } from '@/lib/useTitle'
 import { useLazyMount } from '@/components/preview/lazyMount'
@@ -484,6 +485,7 @@ export function Dashboard() {
           </div>
         )}
         {libraryLoaded ? <RecentlyDeleted library={library} onChanged={refreshLibrary} /> : null}
+        <ModifiedNotice className="mt-12 text-center" />
       </main>
 
       {chooser && (

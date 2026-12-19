@@ -23,8 +23,7 @@ import { useResumeActions, NewResumeModal, SamplePicker } from '@/components/das
 import { InstallButton } from '@/components/ui/InstallButton'
 import { useTitle } from '@/lib/useTitle'
 import { verbatim } from '@/i18n/verbatim'
-
-const REPO_URL = 'https://github.com/akhil-dara/cvaurum'
+import { REPO_URL } from '@/lib/repo'
 
 const SIGNATURE_COUNT = TEMPLATES.filter((t) => t.tags.includes('signature')).length
 
